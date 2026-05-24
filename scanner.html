@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Port Scanner</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0f14;--surface:#13161e;--surface2:#1a1e29;--border:#2a2f3f;
+  --green:#00e676;--green-dim:#00e67640;--green-text:#69ffaa;
+  --red:#ff4d4d;--amber:#ffc947;--blue:#5bb8ff;
+  --text:#c9d1e0;--text-muted:#5a637a;--text-bright:#eef2ff;
+  --font-mono:'JetBrains Mono',monospace;--font-ui:'Syne',sans-serif;
+}
+body{background:var(--bg);font-family:var(--font-mono);color:var(--text);min-height:100vh;padding:24px}
+.scanner-wrap{max-width:860px;margin:0 auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:10px}
+.dots{display:flex;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%}
+.dot.r{background:#ff5f56}.dot.y{background:#ffbd2e}.dot.g{background:#27c93f}
+.topbar-title{font-family:var(--font-ui);font-size:13px;color:var(--text-muted);margin-left:8px;letter-spacing:.05em}
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface)}
+.tab{padding:10px 20px;font-family:var(--font-mono);font-size:12px;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.tab.active{color:var(--green);border-bottom-color:var(--green)}
+.tab:hover:not(.active){color:var(--text)}
+.panel{display:none;padding:20px}.panel.active{display:block}
+.form-grid{display:grid;gap:14px}
+.field{display:grid;gap:6px}
+.label{font-size:11px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase}
+.input-wrap{display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:6px;overflow:hidden;transition:border .2s}
+.input-wrap:focus-within{border-color:var(--green)}
+.prefix{padding:0 10px;color:var(--text-muted);font-size:12px;border-right:1px solid var(--border);height:36px;display:flex;align-items:center}
+.input-wrap input,.input-wrap select{background:transparent;border:none;outline:none;font-family:var(--font-mono);font-size:13px;color:var(--text-bright);padding:0 12px;height:36px;flex:1;width:100%}
+.input-wrap select option{background:#1a1e29}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn-row{display:flex;gap:10px;margin-top:6px}
+.btn{height:38px;border:none;border-radius:6px;font-family:var(--font-mono);font-size:13px;cursor:pointer;padding:0 20px;transition:all .2s;font-weight:500}
+.btn-primary{background:var(--green);color:#000}
+.btn-primary:hover{background:#00ff85}
+.btn-primary:disabled{background:var(--text-muted);color:var(--surface);cursor:not-allowed}
+.btn-secondary{background:transparent;color:var(--text-muted);border:1px solid var(--border)}
+.btn-secondary:hover{color:var(--text);border-color:var(--text-muted)}
+.cmd-box{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:14px;margin-top:16px}
+.cmd-label{font-size:10px;color:var(--text-muted);letter-spacing:.1em;margin-bottom:8px}
+.cmd-text{font-size:13px;color:var(--green);word-break:break-all}
+.terminal{background:var(--surface2);border:1px solid var(--border);border-radius:6px;min-height:260px;max-height:380px;overflow-y:auto;padding:14px;font-size:12px;line-height:1.7}
+.t-line{display:flex;gap:8px}
+.t-prompt{color:var(--green);flex-shrink:0}
+.t-open{color:var(--green-text)}.t-closed{color:var(--text-muted)}.t-info{color:var(--blue)}.t-warn{color:var(--amber)}.t-error{color:var(--red)}
+.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.stat{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 14px}
+.stat-val{font-size:20px;font-weight:700;color:var(--text-bright)}
+.stat-lbl{font-size:10px;color:var(--text-muted);letter-spacing:.06em;margin-top:2px}
+.progress-wrap{height:3px;background:var(--surface2);border-radius:2px;margin-bottom:16px;overflow:hidden}
+.progress-bar{height:100%;background:var(--green);border-radius:2px;width:0%;transition:width .3s}
+.results-table{width:100%;border-collapse:collapse;font-size:12px}
+.results-table th{text-align:left;padding:8px 12px;color:var(--text-muted);font-size:10px;letter-spacing:.08em;border-bottom:1px solid var(--border)}
+.results-table td{padding:8px 12px;border-bottom:1px solid #1f2330;color:var(--text)}
+.results-table tr:hover td{background:var(--surface2)}
+.badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:10px;font-weight:600}
+.badge-open{background:var(--green-dim);color:var(--green-text)}
+.tag-svc{display:inline-block;padding:2px 7px;background:#5bb8ff18;color:var(--blue);border-radius:3px;font-size:10px}
+.empty-state{text-align:center;padding:48px 20px;color:var(--text-muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="scanner-wrap">
+  <div class="topbar">
+    <div class="dots"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div></div>
+    <span class="topbar-title">PORT SCANNER — FASE 1 / 2 / 3</span>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('config',this)">configuração</div>
+    <div class="tab" onclick="switchTab('terminal',this)">terminal</div>
+    <div class="tab" onclick="switchTab('results',this)">resultados</div>
+  </div>
+
+  <div id="panel-config" class="panel active">
+    <div class="form-grid">
+      <div class="row2">
+        <div class="field">
+          <div class="label">host / IP</div>
+          <div class="input-wrap">
+            <span class="prefix">$</span>
+            <input id="inp-host" type="text" value="192.168.56.102" placeholder="ex: 192.168.1.1" oninput="updateCmd()"/>
+          </div>
+        </div>
+        <div class="field">
+          <div class="label">modo</div>
+          <div class="input-wrap">
+            <select id="inp-mode" onchange="onModeChange()">
+              <option value="1">Fase 1 — porta única</option>
+              <option value="2">Fase 2 — range sequencial</option>
+              <option value="3" selected>Fase 3 — multithreaded</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div id="row-single" class="field" style="display:none">
+        <div class="label">porta</div>
+        <div class="input-wrap">
+          <span class="prefix">#</span>
+          <input id="inp-porta" type="number" value="80" min="1" max="65535" oninput="updateCmd()"/>
+        </div>
+      </div>
+      <div id="row-range" class="row2">
+        <div class="field">
+          <div class="label">porta inicial</div>
+          <div class="input-wrap">
+            <span class="prefix">↑</span>
+            <input id="inp-start" type="number" value="1" min="1" max="65535" oninput="updateCmd()"/>
+          </div>
+        </div>
+        <div class="field">
+          <div class="label">porta final</div>
+          <div class="input-wrap">
+            <span class="prefix">↓</span>
+            <input id="inp-end" type="number" value="1024" min="1" max="65535" oninput="updateCmd()"/>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-run" onclick="runScan()">▶ executar scan</button>
+        <button class="btn btn-secondary" onclick="resetAll()">✕ limpar</button>
+      </div>
+      <div class="cmd-box">
+        <div class="cmd-label">comando gerado</div>
+        <div class="cmd-text" id="cmd-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-terminal" class="panel">
+    <div class="progress-wrap"><div class="progress-bar" id="prog"></div></div>
+    <div class="terminal" id="terminal">
+      <div class="empty-state">aguardando execução...</div>
+    </div>
+  </div>
+
+  <div id="panel-results" class="panel">
+    <div class="stats-bar">
+      <div class="stat"><div class="stat-val" id="st-open">—</div><div class="stat-lbl">abertas</div></div>
+      <div class="stat"><div class="stat-val" id="st-closed">—</div><div class="stat-lbl">fechadas</div></div>
+      <div class="stat"><div class="stat-val" id="st-total">—</div><div class="stat-lbl">total</div></div>
+      <div class="stat"><div class="stat-val" id="st-time">—</div><div class="stat-lbl">tempo (sim)</div></div>
+    </div>
+    <table class="results-table">
+      <thead><tr><th>porta</th><th>status</th><th>serviço</th><th>banner</th></tr></thead>
+      <tbody id="res-body">
+        <tr><td colspan="4"><div class="empty-state">nenhuma varredura realizada</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const SERVICES={21:'ftp',22:'ssh',23:'telnet',25:'smtp',53:'dns',80:'http',110:'pop3',143:'imap',443:'https',445:'smb',3306:'mysql',3389:'rdp',5432:'postgresql',6379:'redis',8080:'http-alt',8443:'https-alt',27017:'mongodb'};
+const BANNERS={22:'SSH-2.0-OpenSSH_8.9p1 Ubuntu',80:'HTTP/1.1 200 OK',21:'220 FTP server ready',25:'220 ESMTP Postfix',3306:'5.7.38-MySQL Community Server'};
+const FAKE_OPEN=[22,80,443,3306,8080];
+let scanData={open:[],closed:0,total:0,timeMs:0};
+function getSvc(p){return SERVICES[p]||'desconhecido'}
+function getBanner(p){return BANNERS[p]||'(sem banner)'}
+function switchTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+id).classList.add('active');
+}
+function switchTabByName(id){
+  const tabs=document.querySelectorAll('.tab');
+  const map={config:0,terminal:1,results:2};
+  tabs[map[id]].click();
+}
+function onModeChange(){
+  const m=document.getElementById('inp-mode').value;
+  document.getElementById('row-single').style.display=m==='1'?'block':'none';
+  document.getElementById('row-range').style.display=m!=='1'?'grid':'none';
+  updateCmd();
+}
+function updateCmd(){
+  const h=document.getElementById('inp-host').value||'<host>';
+  const m=document.getElementById('inp-mode').value;
+  let cmd='';
+  if(m==='1'){cmd=`python scanner.py ${h} ${document.getElementById('inp-porta').value||'80'}`;}
+  else if(m==='2'){cmd=`python fase2scanner.py ${h} ${document.getElementById('inp-start').value||'1'}-${document.getElementById('inp-end').value||'1024'}`;}
+  else{cmd=`python fase3scanner.py ${h} ${document.getElementById('inp-start').value||'1'}-${document.getElementById('inp-end').value||'1024'}`;}
+  document.getElementById('cmd-text').textContent=cmd;
+}
+function addLine(cls,prompt,text){
+  const t=document.getElementById('terminal');
+  if(t.querySelector('.empty-state'))t.innerHTML='';
+  const d=document.createElement('div');d.className='t-line';
+  d.innerHTML=`<span class="t-prompt">${prompt}</span><span class="${cls}">${text}</span>`;
+  t.appendChild(d);t.scrollTop=t.scrollHeight;
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+async function runScan(){
+  const btn=document.getElementById('btn-run');
+  btn.disabled=true;btn.textContent='⏳ escaneando...';
+  const host=document.getElementById('inp-host').value||'192.168.56.102';
+  const mode=document.getElementById('inp-mode').value;
+  document.getElementById('terminal').innerHTML='';
+  switchTabByName('terminal');
+  const prog=document.getElementById('prog');prog.style.width='0%';
+  scanData={open:[],closed:0,total:0,timeMs:0};
+  const t0=Date.now();
+  if(mode==='1'){
+    const porta=parseInt(document.getElementById('inp-porta').value)||80;
+    scanData.total=1;
+    addLine('t-info','$',`python scanner.py ${host} ${porta}`);
+    await sleep(400);
+    addLine('t-info','>',`Escaneando ${host}:${porta}...`);
+    prog.style.width='50%';
+    await sleep(800);
+    if(FAKE_OPEN.includes(porta)){
+      addLine('t-open','>',`[ABERTA] Porta ${porta} está ABERTA em ${host}`);
+      scanData.open=[porta];
+    } else {
+      addLine('t-closed','>',`[FECHADA] Porta ${porta} está fechada em ${host}`);
+      scanData.closed=1;
+    }
+    prog.style.width='100%';
+  } else {
+    const ps=parseInt(document.getElementById('inp-start').value)||1;
+    const pe=parseInt(document.getElementById('inp-end').value)||1024;
+    scanData.total=pe-ps+1;
+    const script=mode==='3'?'fase3scanner.py':'fase2scanner.py';
+    const threads=mode==='3'?'MULTITHREADING (100 threads)':'SEQUENCIAL';
+    addLine('t-info','$',`python ${script} ${host} ${ps}-${pe}`);
+    await sleep(300);
+    addLine('t-info','>','='.repeat(46));
+    addLine('t-info','>',`Alvo:  ${host}`);
+    addLine('t-info','>',`Range: ${ps} - ${pe} (${scanData.total} portas)`);
+    addLine('t-info','>',`Modo:  ${threads}`);
+    addLine('t-info','>','='.repeat(46));
+    await sleep(300);
+    const openInRange=FAKE_OPEN.filter(p=>p>=ps&&p<=pe);
+    const steps=mode==='3'?6:Math.min(8,Math.floor(scanData.total/50)+2);
+    for(let i=0;i<steps;i++){
+      prog.style.width=Math.round((i/steps)*80)+'%';
+      if(mode==='2'){const cur=ps+Math.floor((i/steps)*scanData.total);addLine('t-closed','>',`  Verificando porta ${cur}...`);}
+      const threshold=Math.floor(steps/3);
+      if(i===threshold&&openInRange[0]){addLine('t-open','>',`  [ABERTA] Porta ${openInRange[0]}  | Serviço: ${getSvc(openInRange[0])}`);scanData.open.push(openInRange[0]);}
+      if(i===threshold+1&&openInRange[1]){addLine('t-open','>',`  [ABERTA] Porta ${openInRange[1]}  | Serviço: ${getSvc(openInRange[1])}`);scanData.open.push(openInRange[1]);}
+      if(i===threshold+2&&openInRange[2]){addLine('t-open','>',`  [ABERTA] Porta ${openInRange[2]}  | Serviço: ${getSvc(openInRange[2])}`);scanData.open.push(openInRange[2]);}
+      await sleep(mode==='3'?200:350);
+    }
+    scanData.open=[...new Set([...scanData.open,...openInRange])].sort((a,b)=>a-b);
+    scanData.closed=scanData.total-scanData.open.length;
+    prog.style.width='90%';
+    await sleep(300);
+    addLine('t-info','>','='.repeat(46));
+    addLine('t-info','>','RELATÓRIO FINAL');
+    addLine('t-info','>','='.repeat(46));
+    addLine('t-open','>',`Portas abertas:  ${scanData.open.length}`);
+    addLine('t-closed','>',`Portas fechadas: ${scanData.closed}`);
+    if(scanData.open.length>0){
+      addLine('t-info','>','');
+      addLine('t-info','>','Portas abertas encontradas:');
+      for(const p of scanData.open){
+        addLine('t-open','>',`  - Porta ${p}  | ${getSvc(p).padEnd(14,' ')} | Banner: ${getBanner(p)}`);
+        await sleep(100);
+      }
+    }
+    const sec=((Date.now()-t0)/1000).toFixed(2);
+    const fname=`resultado_${host.replace(/\./g,'_')}_${Math.floor(Date.now()/1000)}`;
+    addLine('t-info','>','');
+    addLine('t-warn','>',`Resultado salvo em: ${fname}.txt`);
+    addLine('t-warn','>',`Resultado salvo em: ${fname}.csv`);
+    addLine('t-info','>',`\nTempo total: ${sec} segundos`);
+  }
+  prog.style.width='100%';
+  scanData.timeMs=((Date.now()-t0)/1000).toFixed(2);
+  populateResults();
+  btn.disabled=false;btn.textContent='▶ executar scan';
+}
+function populateResults(){
+  document.getElementById('st-open').textContent=scanData.open.length;
+  document.getElementById('st-closed').textContent=scanData.closed;
+  document.getElementById('st-total').textContent=scanData.total;
+  document.getElementById('st-time').textContent=scanData.timeMs+'s';
+  const tbody=document.getElementById('res-body');tbody.innerHTML='';
+  if(!scanData.open.length){tbody.innerHTML='<tr><td colspan="4"><div class="empty-state">nenhuma porta aberta encontrada</div></td></tr>';return;}
+  for(const p of scanData.open){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="color:#eef2ff;font-weight:500">${p}</td><td><span class="badge badge-open">ABERTA</span></td><td><span class="tag-svc">${getSvc(p)}</span></td><td style="color:#5a637a;font-size:11px">${getBanner(p)}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+function resetAll(){
+  document.getElementById('terminal').innerHTML='<div class="empty-state">aguardando execução...</div>';
+  document.getElementById('prog').style.width='0%';
+  document.getElementById('res-body').innerHTML='<tr><td colspan="4"><div class="empty-state">nenhuma varredura realizada</div></td></tr>';
+  ['st-open','st-closed','st-total','st-time'].forEach(id=>document.getElementById(id).textContent='—');
+  scanData={open:[],closed:0,total:0,timeMs:0};
+}
+onModeChange();updateCmd();
+</script>
+</body>
+</html>
